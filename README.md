@@ -1,7 +1,5 @@
 # GTC FlowPilot
 
-[![tests](https://github.com/rofaidaashraf5-blip/gtc-flowpilot/actions/workflows/tests.yml/badge.svg)](https://github.com/rofaidaashraf5-blip/gtc-flowpilot/actions/workflows/tests.yml)
-
 Operations automation for a technology education company. FlowPilot runs the GTC student journey end to end: internship application intake, an AI first pass over the written answers, routing to three review queues, status-driven email, student progress monitoring, and an automated weekly management report.
 
 The working store is SQLite, so the whole demo runs on one machine with no external service. Every external dependency sits behind an adapter interface with two implementations: a local mock (the default) and a real one (OpenAI, Gmail, Google Sheets). The mocks are not placeholders for missing code: the analyzer really parses the free-text answers, the email sender really writes and logs a message, and the spreadsheet mirror really holds the same schema as the Sheets adapter.
@@ -28,7 +26,6 @@ Honesty first. This repository was built and run in an environment with no OpenA
 | Streamlit dashboard, five sections | `flowpilot/dashboard/app.py` | Implemented, rendered, and inspected in a real browser (see `screenshots/`) |
 | Seven n8n workflow exports | `n8n/*.json` | Written as importable workflow JSON and structurally tested; never imported into a live n8n instance here |
 | pytest suite | `tests/` | Implemented and run: 70 passed |
-| GitHub Actions CI | `.github/workflows/tests.yml` | Runs the suite on every push |
 
 No claim is made that the Gmail or Google Sheets integrations work: they were never executed.
 
@@ -198,15 +195,13 @@ Seven exports in `n8n/`, each with real node types, parameters and connections, 
 
 The workflows call the API rather than writing to the database, so the rules stay in one place. They read `FLOWPILOT_API_BASE_URL`, `FLOWPILOT_REVIEWER_KEY`, `FLOWPILOT_ADMIN_KEY`, `FLOWPILOT_SHEETS_SPREADSHEET_ID` and `FLOWPILOT_REPORT_RECIPIENT` from the n8n environment; no secret is stored in the JSON.
 
-## Tests and CI
+## Tests
 
 ```bash
 ./run_tests.sh
 ```
 
-70 tests, all passing, covering input validation, ID generation, duplicate protection, the analyzer's JSON contract and determinism, routing, the human-only status rules, the monitoring jobs, the metrics calculation, report generation, adapter retries and failures, and the structure of the seven n8n exports.
-
-`.github/workflows/tests.yml` runs the same suite on every push and pull request.
+70 tests, all passing, covering input validation, ID generation, duplicate protection, the analyzer's JSON contract and determinism, routing, the human-only status rules, the monitoring jobs, the metrics calculation, report generation, adapter retries and failures, and the structure of the seven n8n exports. The suite runs offline against a temporary SQLite database.
 
 ## Configuration
 
