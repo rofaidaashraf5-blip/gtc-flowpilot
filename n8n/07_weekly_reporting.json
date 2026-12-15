@@ -1,0 +1,226 @@
+{
+  "name": "GTC 07 Weekly Reporting",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "6cb72af8-7d30-40e0-b533-8a0c4bf38ef8",
+      "name": "Monday 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FLOWPILOT_API_BASE_URL }}/api/reports/weekly",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.FLOWPILOT_ADMIN_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}"
+      },
+      "id": "255cedce-c514-456b-84ec-85d57634c114",
+      "name": "Generate Weekly Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "24b459f6-9c0c-492d-a36e-76796c7fc8ff",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 201,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "34b5a67d-3c71-477c-89cf-8709c7df2473",
+      "name": "Report Stored",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.FLOWPILOT_REPORT_RECIPIENT }}",
+        "subject": "=GTC weekly operations report {{ $json.report_code }}",
+        "message": "={{ $json.summary }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8c174d33-6807-4f5e-a535-82986d151587",
+      "name": "Email Management",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.FLOWPILOT_SHEETS_SPREADSHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "WeeklyReports",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "b5817104-0d4f-4fa6-88ea-b96bfd09b348",
+      "name": "Append Report Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.FLOWPILOT_REPORT_RECIPIENT }}",
+        "subject": "GTC weekly report failed",
+        "message": "=The weekly report could not be generated: {{ JSON.stringify($json) }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1f80c46c-7eff-4142-9327-66b502f1b56b",
+      "name": "Alert Report Failure",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Monday 09:00": {
+      "main": [
+        [
+          {
+            "node": "Generate Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Report Stored",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Stored": {
+      "main": [
+        [
+          {
+            "node": "Email Management",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Report Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Management": {
+      "main": [
+        [
+          {
+            "node": "Append Report Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "ac2ca743-fd07-449e-a29f-038914ec5d2b",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "_comment": "GTC FlowPilot workflow. The FastAPI service owns validation, storage and email delivery; this workflow is the operations shell around it."
+}

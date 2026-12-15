@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GTC internship application</title>
+  <style>
+    :root {
+      --navy: #0b1f3a;
+      --navy-soft: #12294a;
+      --cyan: #00c2d1;
+      --white: #ffffff;
+      --muted: #c3d2e4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--navy);
+      color: var(--white);
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 3px solid var(--cyan);
+      padding: 28px 32px;
+    }
+    header h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: 0.4px; }
+    header p { margin: 0; color: var(--muted); font-size: 14px; }
+    main { max-width: 860px; margin: 0 auto; padding: 32px; }
+    section {
+      background: var(--navy-soft);
+      border: 1px solid rgba(0, 194, 209, 0.25);
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    section h2 {
+      margin: 0 0 18px;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--cyan);
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field { display: flex; flex-direction: column; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 13px; margin-bottom: 6px; color: var(--muted); }
+    input, select, textarea {
+      background: var(--navy);
+      border: 1px solid rgba(195, 210, 228, 0.35);
+      border-radius: 6px;
+      color: var(--white);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); }
+    button {
+      background: var(--cyan);
+      color: var(--navy);
+      border: 0;
+      border-radius: 6px;
+      padding: 14px 22px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover { filter: brightness(1.08); }
+    footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 0 40px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GTC internship application</h1>
+    <p>Three tracks: AI Automation, Data Analytics, Web Development. One application per email and track.</p>
+  </header>
+  <main>
+    <form method="post" action="/apply">
+      <section>
+        <h2>About you</h2>
+        <div class="grid">
+          <div class="field">
+            <label for="full_name">Full name</label>
+            <input id="full_name" name="full_name" required minlength="3" maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" required maxlength="254" />
+          </div>
+          <div class="field">
+            <label for="phone">Phone</label>
+            <input id="phone" name="phone" required minlength="7" maxlength="32" placeholder="+20 100 000 0000" />
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <input id="city" name="city" required minlength="2" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="linkedin_url">LinkedIn URL (optional)</label>
+            <input id="linkedin_url" name="linkedin_url" type="url" maxlength="300" />
+          </div>
+          <div class="field">
+            <label for="portfolio_url">Portfolio or GitHub URL (optional)</label>
+            <input id="portfolio_url" name="portfolio_url" type="url" maxlength="300" />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Study and track</h2>
+        <div class="grid">
+          <div class="field">
+            <label for="university">University</label>
+            <input id="university" name="university" required minlength="2" maxlength="160" />
+          </div>
+          <div class="field">
+            <label for="major">Major</label>
+            <input id="major" name="major" required minlength="2" maxlength="160" />
+          </div>
+          <div class="field">
+            <label for="graduation_year">Graduation year</label>
+            <input id="graduation_year" name="graduation_year" type="number" min="2020" max="2035" required />
+          </div>
+          <div class="field">
+            <label for="track">Track</label>
+            <select id="track" name="track" required>
+              <option value="ai_automation">AI Automation</option>
+              <option value="data_analytics">Data Analytics</option>
+              <option value="web_development">Web Development</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="weekly_hours">Weekly availability (hours)</label>
+            <input id="weekly_hours" name="weekly_hours" type="number" min="1" max="40" required />
+          </div>
+          <div class="field">
+            <label for="heard_about">How did you hear about GTC? (optional)</label>
+            <input id="heard_about" name="heard_about" maxlength="80" />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Your answers</h2>
+        <div class="grid">
+          <div class="field full">
+            <label for="technical_background">Technical background</label>
+            <textarea id="technical_background" name="technical_background" required minlength="30" maxlength="4000"></textarea>
+            <span class="hint">Languages, tools, courses and anything you have practised. At least 30 characters.</span>
+          </div>
+          <div class="field full">
+            <label for="project_experience">Project experience</label>
+            <textarea id="project_experience" name="project_experience" required minlength="30" maxlength="4000"></textarea>
+            <span class="hint">What you built, what you owned, and the result. Concrete detail helps the review.</span>
+          </div>
+          <div class="field full">
+            <label for="motivation">Why this track at GTC</label>
+            <textarea id="motivation" name="motivation" required minlength="30" maxlength="4000"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Consent</h2>
+        <label class="consent">
+          <input type="checkbox" name="consent" value="true" required />
+          <span>I agree that GTC may process this application for the internship review, including an automated first analysis of my written answers.</span>
+        </label>
+      </section>
+
+      <button type="submit">Submit application</button>
+    </form>
+  </main>
+  <footer>GTC FlowPilot</footer>
+</body>
+</html>

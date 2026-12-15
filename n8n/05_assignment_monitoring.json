@@ -1,0 +1,178 @@
+{
+  "name": "GTC 05 Assignment Monitoring",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "ee2438e9-48df-4673-b0bd-d8716f666bac",
+      "name": "Daily 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FLOWPILOT_API_BASE_URL }}/api/jobs/deadline-reminders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.FLOWPILOT_ADMIN_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}"
+      },
+      "id": "6237f652-c068-41db-8741-a958c16994f9",
+      "name": "Run Deadline Reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "86065229-39c7-4883-84a0-57d42282d96e",
+              "leftValue": "={{ $json.sent }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1cf4c0a-0802-4850-9525-669a081faf0e",
+      "name": "Reminders Sent",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.FLOWPILOT_REPORT_RECIPIENT }}",
+        "subject": "GTC deadline reminders sent",
+        "message": "=Sent {{ $json.sent }} deadline reminders to {{ $json.candidates }} candidates. Skipped {{ $json.skipped }} recent reminders.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5577f55e-6434-4eb1-b8eb-de13b221ba7b",
+      "name": "Reminder Summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f4e8e85d-d6cc-4b12-9dfb-7651ea981170",
+      "name": "Nothing To Send",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 08:00": {
+      "main": [
+        [
+          {
+            "node": "Run Deadline Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Deadline Reminders": {
+      "main": [
+        [
+          {
+            "node": "Reminders Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminders Sent": {
+      "main": [
+        [
+          {
+            "node": "Reminder Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing To Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "87571546-5f8b-49d0-a16f-c46efcc12f4c",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "_comment": "GTC FlowPilot workflow. The FastAPI service owns validation, storage and email delivery; this workflow is the operations shell around it."
+}

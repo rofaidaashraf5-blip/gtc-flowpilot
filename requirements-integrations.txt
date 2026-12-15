@@ -1,0 +1,4 @@
+# Only needed when you switch an adapter from its mock to its real provider.
+# None of these were installed or executed in the build environment.
+google-api-python-client>=2.100
+google-auth>=2.23

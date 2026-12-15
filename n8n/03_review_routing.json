@@ -1,0 +1,351 @@
+{
+  "name": "GTC 03 Review Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */30 * * *"
+            }
+          ]
+        }
+      },
+      "id": "7c4e8073-dc02-4625-9bac-6c4d11f3f460",
+      "name": "Every 30 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.FLOWPILOT_API_BASE_URL }}/api/applications",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.FLOWPILOT_REVIEWER_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "submitted"
+            }
+          ]
+        }
+      },
+      "id": "4822107a-5729-4a88-b24a-e5043a52dd34",
+      "name": "Analysed Applications",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return ($json.applications || [])\n  .filter((application) => application.analysis_status === 'complete')\n  .map((application) => ({ json: { application_id: application.application_id } }));\n",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "a62ec141-4ba1-4ee1-a16a-131577562707",
+      "name": "Queue Candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "230446c9-fbad-4fce-b23c-4e66704706b9",
+      "name": "One At A Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FLOWPILOT_API_BASE_URL }}/api/applications/={{ $json.application_id }}/route",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.FLOWPILOT_REVIEWER_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}"
+      },
+      "id": "8ff6cd95-25e9-41df-b718-7fdea2edc91f",
+      "name": "Route Application",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2a10ef22-a31f-48e8-acbd-ff23b7811672",
+                    "leftValue": "={{ $json.review_queue }}",
+                    "rightValue": "review_queue_ai_automation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ai_automation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8bb3d073-7083-4797-b839-0361fda22f32",
+                    "leftValue": "={{ $json.review_queue }}",
+                    "rightValue": "review_queue_data_analytics",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "data_analytics"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00bc5f8a-60c8-4c56-861c-396f48fda5d3",
+                    "leftValue": "={{ $json.review_queue }}",
+                    "rightValue": "review_queue_web_development",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "web_development"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fbc58b1b-e145-41ff-85db-2fec1f86c96a",
+      "name": "Queue",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "59652a74-773c-4276-9a4f-a94e777bdac7",
+      "name": "AI Automation Queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        -160
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c9fac379-2ecd-4a7e-9bf4-409daa111165",
+      "name": "Data Analytics Queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "68e89981-e7fe-4018-91da-b1adce6a23cd",
+      "name": "Web Development Queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Every 30 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Analysed Applications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analysed Applications": {
+      "main": [
+        [
+          {
+            "node": "Queue Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Candidates": {
+      "main": [
+        [
+          {
+            "node": "One At A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One At A Time": {
+      "main": [
+        [
+          {
+            "node": "Route Application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Route Application": {
+      "main": [
+        [
+          {
+            "node": "Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue": {
+      "main": [
+        [
+          {
+            "node": "AI Automation Queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Data Analytics Queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Web Development Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "3da2695c-147c-4b74-a2b1-a48f48b57003",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "_comment": "GTC FlowPilot workflow. The FastAPI service owns validation, storage and email delivery; this workflow is the operations shell around it."
+}

@@ -1,0 +1,291 @@
+{
+  "name": "GTC 04 Status Communication",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gtc/status",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "e21c2720-af04-485a-b1b5-b559f52c9db5",
+      "name": "Status Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst allowed = ['under_review', 'shortlisted', 'interview_scheduled', 'accepted', 'rejected'];\nif (!body.application_id || !allowed.includes(body.to_status) || !body.actor) {\n  return [{ json: { valid: false, reason: 'missing application_id, actor or a valid status' } }];\n}\nreturn [{ json: { valid: true, body } }];\n",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "6aa67993-5852-43e3-82cb-85d0e9dec0a1",
+      "name": "Validate Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1a73f41f-f586-4290-8ee0-71aff93bbbd8",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "18532702-6ac7-4afd-8cd8-97e486ba95de",
+      "name": "Decision Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FLOWPILOT_API_BASE_URL }}/api/applications/={{ $json.body.application_id }}/status",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.FLOWPILOT_REVIEWER_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{{ JSON.stringify({ to_status: $json.body.to_status, actor: $json.body.actor, note: $json.body.note || 'Reviewer decision' }) }}"
+      },
+      "id": "8e421c48-9017-4d03-95ca-9880783b2667",
+      "name": "Record Status Change",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "26a84268-9528-43b9-a054-5ed83e739e6c",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8c627073-f959-499b-8311-185d3d9b1f17",
+      "name": "Accepted Or Rejected",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $env.FLOWPILOT_SHEETS_SPREADSHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Applications",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "cb319939-ec93-44a7-a66d-bfe00fdb8aad",
+      "name": "Update Applications Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.FLOWPILOT_REPORT_RECIPIENT }}",
+        "subject": "GTC status change failed",
+        "message": "=A reviewer decision could not be recorded: {{ JSON.stringify($json) }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c5de6b09-ec3d-4118-a0a4-87c535916bc0",
+      "name": "Notify Reviewer",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        20
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6f1e35db-9ff0-4c5b-84e9-555628c4ac0f",
+      "name": "Decision Recorded",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        -160
+      ]
+    }
+  ],
+  "connections": {
+    "Status Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Decision": {
+      "main": [
+        [
+          {
+            "node": "Decision Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Valid": {
+      "main": [
+        [
+          {
+            "node": "Record Status Change",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Status Change": {
+      "main": [
+        [
+          {
+            "node": "Accepted Or Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted Or Rejected": {
+      "main": [
+        [
+          {
+            "node": "Update Applications Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Applications Sheet": {
+      "main": [
+        [
+          {
+            "node": "Decision Recorded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "f3447737-834c-435d-85ae-82497fbbf2c1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "_comment": "GTC FlowPilot workflow. The FastAPI service owns validation, storage and email delivery; this workflow is the operations shell around it."
+}

@@ -1,0 +1,114 @@
+GTC FlowPilot demo
+============================================================
+  database                     data/flowpilot.db
+  ai provider                  offline (rules-v1)
+  email provider               mock
+  sheets provider              mock
+  timezone                     Africa/Cairo
+
+Step 1  Seed the programme data
+-------------------------------
+  applications created         12
+  human decisions              {'under_review': 8, 'shortlisted': 6, 'interview_scheduled': 4, 'accepted': 4, 'rejected': 2}
+  students enrolled            4
+  reminders sent               3
+  overdue notices sent         4
+  inactive students flagged    1
+
+Step 2  Submit a new application
+--------------------------------
+  application id               GTC-2026-AIA-0005
+  status                       submitted
+  review queue                 review_queue_ai_automation
+  confirmation email           sent
+
+Step 3  Duplicate submission protection
+---------------------------------------
+  rejected as expected -> existing application GTC-2026-AIA-0005
+
+Step 4  AI analysis of the application
+--------------------------------------
+  provider                     offline (rules-v1)
+  track relevance              0.83
+  recommendation               advance_to_review
+  technical skills             API integration, Data analysis, LLM prompting, Python, SQL, Spreadsheets, Technical documentation, Workflow automation
+  strengths                    5
+    - Evidence for 6 of 6 core skills for AI Automation: Python, API integration, LLM prompting, Workflow automation.
+    - Adjacent strengths outside the core list: Spreadsheets, Technical documentation.
+  skill gaps                   0
+  suggested interview questions:
+    - You mentioned Python. Walk me through a project where you used it and what you owned end to end.
+    - You mentioned API integration. Walk me through a project where you used it and what you owned end to end.
+    - You mentioned LLM prompting. Walk me through a project where you used it and what you owned end to end.
+
+Step 5  Route to the review queue
+---------------------------------
+  queue                        review_queue_ai_automation
+  track                        AI Automation
+    AI Automation      total   5   awaiting review   1
+    Data Analytics     total   4   awaiting review   1
+    Web Development    total   4   awaiting review   1
+
+Step 6  Human review decision and personalised email
+----------------------------------------------------
+  status                       submitted -> under_review
+  email                        status_under_review (sent)
+  status                       under_review -> shortlisted
+  email                        status_shortlisted (sent)
+  email that was sent:
+    subject: You are shortlisted for the GTC AI Automation internship
+    Hello Hana,
+    
+    Good news: your application GTC-2026-AIA-0005 has been shortlisted for the AI Automation internship. A reviewer has read your application and wants to take it further.
+    
+
+Step 7  Rules the code enforces
+-------------------------------
+  automated status change refused -> role 'system' cannot change an application status; allowed roles: admin, reviewer
+  invalid transition refused -> cannot move an application from shortlisted to accepted
+  offer email without a status change refused -> status_accepted requires a human status change; none was supplied
+
+Step 8  Finish the journey and enrol the student
+------------------------------------------------
+  status                       shortlisted -> interview_scheduled
+  email                        status_interview_scheduled (sent)
+  status                       interview_scheduled -> accepted
+  email                        status_accepted (sent)
+  student id                   GTC-STU-0005
+  progress                     98.2 percent
+  attendance                   1/1
+  assignments submitted        1/1
+
+Step 9  Monitoring jobs
+-----------------------
+  deadline_reminders           candidates=3, sent=0, skipped=3
+  overdue_notices              candidates=4, sent=0, skipped=4
+  inactivity_detection         sent=0, skipped=1, flagged=GTC-STU-0004
+
+Step 10  Weekly management report
+---------------------------------
+  report code                  GTC-WR-2026-12-14
+  week                         2026-12-14 to 2026-12-20
+  applications                 13 total, 13 new
+  by track                     {'ai_automation': 5, 'data_analytics': 4, 'web_development': 4}
+  review backlog               4
+  shortlist rate               54%
+  acceptance rate              38%
+  attendance rate              71%
+  submission rate              53%
+  students inactive            1
+  email                        sent to operations@gtc.example
+  narrative:
+    13 applications are on record and 13 arrived this week. AI Automation leads with 5 applications. Most applications currently sit at accepted (5 applications) and 4 applications are waiting for a first review. Shortlisting reached 54% of applications and acceptance 38%. These remain human decisions; the AI analyzer only recommends. 5 students are active and 1 have gone quiet for more than seven days. Attendance sits at 71%, assignment submission at 53%, and 4 assignments are overdue. Average progress across active students is 69.8 percent. 49 emails went out this week and 0 workflow runs failed.
+
+State the dashboard reads
+-------------------------
+  applications by status       {'submitted': 2, 'under_review': 2, 'shortlisted': 2, 'interview_scheduled': 0, 'accepted': 5, 'rejected': 2}
+  students                     5
+  reports stored               1
+  workflow runs                79 recorded, 0 failed
+  emails logged                50
+  api                          http://127.0.0.1:8000
+  dashboard                    streamlit run flowpilot/dashboard/app.py
+
+Demo complete. Start the API with ./run_api.sh and the dashboard with ./run_dashboard.sh
